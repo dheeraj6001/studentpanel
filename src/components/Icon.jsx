@@ -216,6 +216,18 @@ const PATHS = {
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </>
   ),
+  // From the standalone superadmin app
+  userCheck: <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM16 11l2 2 4-4" />,
+  chart: <path d="M3 3v18h18M7 16v-4M12 16V8M17 16v-7" />,
+  chat: <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />,
+  bell: <path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0" />,
+  collapse: <path d="M8 3v3a2 2 0 01-2 2H3M21 8h-3a2 2 0 01-2-2V3M3 16h3a2 2 0 012 2v3M16 21v-3a2 2 0 012-2h3" />,
+  userCircle: <path d="M12 22a10 10 0 100-20 10 10 0 000 20zM12 13a3 3 0 100-6 3 3 0 000 6zM6.2 18.7a7 7 0 0111.6 0" />,
+  rupee: <path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 000-10" />,
+  bug: <path d="M8 2l1.9 1.9M14.1 3.9L16 2M9 7.1V6a3 3 0 016 0v1.1M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6.5 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4" />,
+  cloud: <path d="M17.5 19H9a7 7 0 116.7-9h1.8a4.5 4.5 0 010 9z" />,
+  box: <path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" />,
+  x: <path d="M18 6L6 18M6 6l12 12" />,
 }
 
 export default function Icon({ name, className = 'size-5', strokeWidth = 1.8 }) {

@@ -7,8 +7,8 @@ themes (`psofts`, `examrankers`, …) stay server-rendered by the backend.
 | URL | Panel | Status |
 |---|---|---|
 | `/student/*` | Student | Done |
-| `/superadmin/*` | Superadmin | Done |
-| `/admin/*` | Institute admin | Not started |
+| `/superadmin/*` | Superadmin | Done (includes Live chat, API docs and Database from the old standalone `superadmin` repo) |
+| `/admin/*` | Institute admin | Done (merged from the old `adminpanel` repo) |
 
 URLs match the backend's own panel URLs, so links and bookmarks carry over.
 
@@ -42,7 +42,14 @@ src/
   utils/             formatting, Razorpay checkout
   student/           api.js, StudentApp.jsx (routes + menu), pages/
   superadmin/        api.js, SuperadminApp.jsx, useListState.js, pages/
+  admin/             AdminApp.jsx (routes), its own api/, auth/, components/, pages/
 ```
+
+The admin panel keeps its own look (brand colours in `index.css`, applied while
+`<html>` has the `admin-panel` class) and its own API client, but signs in through
+the shared session (`src/api/client.js`), so "Open admin panel" in superadmin lands
+signed in and offers "Back to Superadmin". An `#admin_token=…` link from the old
+standalone superadmin app still works on any URL of this app.
 
 Each panel's `api.js` has one function per backend endpoint it uses. Pages
 that were rendered on the server got small JSON twins in

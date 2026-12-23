@@ -1,0 +1,4 @@
+{
+  "_help": "Short vendor code -> that vendor's API. Edit without rebuilding. Codes are case-insensitive.",
+  "DEMO": { "name": "Demo Institute", "apiUrl": "https://cloudapi.examrankers.com" }
+}

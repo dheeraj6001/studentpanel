@@ -19,7 +19,9 @@ export const changePassword = (current_password, new_password) =>
 export const getTests = () => request('/api/student/tests/')
 export const getTestPreview = (testId) => request(`/api/student/tests/preview/${testId}`)
 export const getMyAttempts = () => request('/api/student/tests/my-attempts')
-export const getResult = (attemptId) => request(`/api/student/tests/result/${attemptId}`)
+// The full result report the Result page shows (score, subjects, comparison,
+// every question): overviewController. /tests/result/:id is only a score summary.
+export const getResult = (attemptId) => request(`/api/student/overview/result/${attemptId}`)
 export const getSolution = (attemptId) => request(`/api/student/tests/solution/${attemptId}`)
 
 // ---- Exam console ----

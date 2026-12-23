@@ -66,7 +66,7 @@ function Shell() {
 
 function SolutionRedirect() {
   const { attemptId } = useParams()
-  return <Navigate to={`/student/results/${attemptId}#review`} replace />
+  return <Navigate to={`/student/results/${attemptId}`} replace />
 }
 
 export default function StudentApp() {

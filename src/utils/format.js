@@ -56,3 +56,9 @@ export function ago(v) {
 
 const COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444']
 export const colorFor = (s) => COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
+
+export const compact = (n) =>
+  Number(n || 0).toLocaleString('en-IN', { notation: Math.abs(n) >= 100000 ? 'compact' : 'standard', maximumFractionDigits: 1 })
+
+export const shortDay = (ts) =>
+  ts ? new Date(ts * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''

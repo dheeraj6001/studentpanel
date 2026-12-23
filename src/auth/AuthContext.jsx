@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { getSession, request, setSession, setUnauthorizedHandler } from '../api/client'
+import { getSession, request, setSession, setUnauthorizedHandler, subscribeSession } from '../api/client'
 
 // How each panel signs in. Every endpoint answers { token, user }.
 const LOGIN = {
@@ -28,6 +28,17 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setUnauthorizedHandler(clearSession)
   }, [clearSession])
+
+  // The admin panel signs in and out through its own store (admin/auth/auth.js),
+  // and other tabs can too: follow the stored session.
+  useEffect(
+    () =>
+      subscribeSession(() => {
+        const stored = getSession()
+        setState((cur) => (JSON.stringify(cur) === JSON.stringify(stored) ? cur : stored))
+      }),
+    [],
+  )
 
   const login = useCallback(async (role, credentials) => {
     const res = await LOGIN[role](credentials)

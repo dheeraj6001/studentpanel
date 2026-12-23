@@ -21,6 +21,15 @@ export function getSession() {
   }
 }
 
+// Panels that keep their own view of the session (the admin panel's auth
+// store, AuthProvider) listen here, so a change made by one is seen by all.
+const sessionListeners = new Set()
+export function subscribeSession(fn) {
+  sessionListeners.add(fn)
+  return () => sessionListeners.delete(fn)
+}
+const emitSession = () => sessionListeners.forEach((fn) => fn())
+
 export function setSession(session) {
   try {
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
@@ -28,6 +37,14 @@ export function setSession(session) {
   } catch {
     // Storage blocked (private window): the access_token cookie still works.
   }
+  emitSession()
+}
+
+// Signing in or out in another tab changes this one too.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === SESSION_KEY || e.key === null) emitSession()
+  })
 }
 
 export function getToken() {

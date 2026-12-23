@@ -1,28 +1,45 @@
 import { Link } from 'react-router-dom'
-import { useApi } from '../../api/useApi'
 import { dashboard } from '../api'
 import Icon from '../../components/Icon'
-import { Badge, ErrorBox, Loading, PageHeader } from '../../components/Status'
-import { ago, fmtMoney, fmtNum, plural } from '../../utils/format'
+import { PageHeader } from '../../components/Status'
+import { useApi } from '../../api/useApi'
+import { ago, compact, fmtMoney, fmtNum, plural, shortDay } from '../../utils/format'
 
-const compact = (n) => Number(n || 0).toLocaleString(undefined, { notation: Math.abs(n) >= 100000 ? 'compact' : 'standard', maximumFractionDigits: 1 })
-const shortDay = (ts) => (ts ? new Date(ts * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '')
+// Backend links already point at /superadmin/...; anything else is taken as relative to this panel.
+const local = (href) => (!href ? '/superadmin/dashboard' : href.startsWith('/superadmin/') ? href : `/superadmin${href.startsWith('/') ? '' : '/'}${href}`)
+
+const ATTENTION_ICON = {
+  'fa-bug': 'bug',
+  'fa-life-ring': 'lifebuoy',
+  'fa-envelope-open-text': 'mail',
+  'fa-hourglass-half': 'hourglass',
+  'fa-calendar-xmark': 'calendar',
+  'fa-calendar-day': 'calendar',
+  'fa-circle-question': 'help',
+  'fa-user-clock': 'user',
+  'fa-file-circle-xmark': 'tests',
+  'fa-building-circle-xmark': 'building',
+}
 
 const LEVEL = {
-  critical: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  serious: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  warning: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  info: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+  critical: 'bg-red-50 text-red-600',
+  serious: 'bg-orange-50 text-orange-600',
+  warning: 'bg-amber-50 text-amber-600',
+  info: 'bg-slate-100 text-slate-600',
 }
+
+const card = 'rounded-2xl border border-slate-200 bg-white shadow-sm'
 
 function Kpi({ to, icon, tone, value, label, sub }) {
   return (
-    <Link to={to} className="card flex gap-3 p-4 transition hover:border-indigo-200 hover:shadow-md dark:hover:border-indigo-500/30">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon name={icon} /></span>
+    <Link to={to} className={`${card} group flex gap-4 p-5 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md`}>
+      <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${tone}`}>
+        <Icon name={icon} className="size-6" />
+      </span>
       <span className="min-w-0">
-        <span className="block text-xl font-semibold tabular-nums">{value}</span>
-        <span className="block text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>
-        <span className="block truncate text-xs text-slate-400" title={sub}>{sub}</span>
+        <span className="block text-2xl font-bold tracking-tight tabular-nums text-slate-900">{value}</span>
+        <span className="block text-sm font-medium text-slate-600">{label}</span>
+        <span className="mt-0.5 block truncate text-xs text-slate-400" title={sub}>{sub}</span>
       </span>
     </Link>
   )
@@ -31,78 +48,150 @@ function Kpi({ to, icon, tone, value, label, sub }) {
 function Trend({ title, series }) {
   const max = Math.max(1, ...series.map((s) => s.n))
   const total = series.reduce((a, s) => a + s.n, 0)
+  const mid = series[Math.floor(series.length / 2)]
   return (
     <div>
-      <p className="mb-2 text-sm">
-        <b className="text-lg tabular-nums">{fmtNum(total)}</b> {title}
-        <span className="text-slate-400"> · {fmtNum(series.at(-1)?.n)} this week</span>
+      <p className="mb-3 text-sm text-slate-600">
+        <b className="mr-1 text-lg tabular-nums text-slate-900">{fmtNum(total)}</b>
+        {title}
+        <span className="text-xs text-slate-400"> · {fmtNum(series.at(-1)?.n)} this week</span>
       </p>
-      <div className="flex h-20 items-end gap-0.5" role="img" aria-label={`${title} per week`}>
+      <div className="flex h-24 items-end gap-1" role="img" aria-label={`${title} per week`}>
         {series.map((s, i) => (
           <div key={i} className="group relative flex h-full flex-1 items-end">
-            <div className={`w-full rounded-t ${s.n ? 'bg-indigo-500/80 group-hover:bg-indigo-500' : 'bg-slate-200 dark:bg-slate-700'}`} style={{ height: s.n ? `${Math.max(4, (s.n / max) * 100)}%` : '2px' }} />
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-xs whitespace-nowrap text-white group-hover:block">
-              {shortDay(s.week)}: <b>{fmtNum(s.n)}</b>
+            <div
+              className={`w-full rounded-t-md transition ${s.n ? 'bg-gradient-to-t from-violet-600 to-indigo-500 group-hover:from-violet-500 group-hover:to-indigo-400' : 'bg-slate-100'}`}
+              style={{ height: s.n ? `${Math.max(6, (s.n / max) * 100)}%` : '3px' }}
+            />
+            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 rounded-md bg-slate-900 px-2 py-1 text-xs whitespace-nowrap text-white shadow-lg group-hover:block">
+              Week of {shortDay(s.week)}: <b>{fmtNum(s.n)}</b>
             </span>
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+      <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
         <span>{shortDay(series[0]?.week)}</span>
+        <span>{shortDay(mid?.week)}</span>
         <span>{shortDay(series.at(-1)?.week)}</span>
       </div>
     </div>
   )
 }
 
+function Status({ row }) {
+  if (!row.active) return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Inactive</span>
+  if (row.trial_days_left !== null)
+    return <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">Trial · {row.trial_days_left}d</span>
+  return <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">Active</span>
+}
+
+function SectionHead({ title, note, children }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 px-5 py-4">
+      <h2 className="font-semibold text-slate-900">
+        {title}
+        {note && <span className="ml-2 text-xs font-normal text-slate-400">{note}</span>}
+      </h2>
+      {children}
+    </div>
+  )
+}
+
+function Skeleton() {
+  return (
+    <div className="animate-pulse space-y-6">
+      <div className="h-9 w-40 rounded-lg bg-slate-200" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-28 rounded-2xl bg-slate-200/70" />)}
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="h-80 rounded-2xl bg-slate-200/70 lg:col-span-2" />
+        <div className="h-80 rounded-2xl bg-slate-200/70 lg:col-span-3" />
+      </div>
+    </div>
+  )
+}
+
 export default function Dashboard() {
-  const { data, error, loading, reload } = useApi(() => dashboard().then((r) => r.result))
-  if (loading) return <Loading />
-  if (error) return <ErrorBox error={error} onRetry={reload} />
+  const { data, error, loading, reload } = useApi(dashboard)
+
+  if (!data && loading) return <Skeleton />
+  if (!data && error)
+    return (
+      <div className={`${card} flex flex-col items-center gap-3 px-6 py-16 text-center`}>
+        <span className="grid size-12 place-items-center rounded-full bg-red-50 text-red-600"><Icon name="alert" className="size-6" /></span>
+        <p className="font-medium text-slate-900">Couldn't load the dashboard</p>
+        <p className="text-sm text-slate-500">{error.message}</p>
+        <button onClick={reload} className="mt-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Try again</button>
+      </div>
+    )
 
   const { kpis: k, attention, trends, modules, institutes, recent } = data
   const r = k.revenue_parts || {}
   const usedMods = modules.filter((m) => m.views_30d || m.actions_30d).length
+  const updated = new Date(data.generated_at * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" subtitle={`Updated ${new Date(data.generated_at * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`}>
-        <button className="btn-outline" onClick={reload}><Icon name="refresh" className="size-4" /> Refresh</button>
+      <PageHeader title="Dashboard" subtitle={`Updated ${updated}`}>
+        <button
+          onClick={reload}
+          disabled={loading}
+          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+        >
+          <Icon name="refresh" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
       </PageHeader>
 
+      {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi to="/superadmin/institutes" icon="building" tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10" value={fmtNum(k.institutes)} label="Institutes" sub={`${fmtNum(k.institutes_active)} active · ${fmtNum(k.institutes_trial)} on trial${k.institutes_new ? ` · +${fmtNum(k.institutes_new)} this month` : ''}`} />
-        <Kpi to="/superadmin/students" icon="users" tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10" value={fmtNum(k.students)} label="Students" sub={`${fmtNum(k.students_active)} active · +${fmtNum(k.students_new)} this month`} />
-        <Kpi to="/superadmin/tests" icon="tests" tone="bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10" value={fmtNum(k.tests)} label="Tests" sub={`${fmtNum(k.tests_published)} published · ${fmtNum(k.tests - k.tests_published)} drafts`} />
-        <Kpi to="/superadmin/questions" icon="help" tone="bg-violet-50 text-violet-600 dark:bg-violet-500/10" value={compact(k.questions)} label="Questions" sub={`+${fmtNum(k.questions_new)} this month · ${fmtNum(k.questions_no_answer)} without answer`} />
-        <Kpi to="/superadmin/tests" icon="checkCircle" tone="bg-pink-50 text-pink-600 dark:bg-pink-500/10" value={fmtNum(k.attempts)} label="Tests taken" sub={`${fmtNum(k.attempts_30d)} in the last 30 days`} />
-        <Kpi to="/superadmin/enquiry" icon="mail" tone="bg-amber-50 text-amber-600 dark:bg-amber-500/10" value={fmtNum(k.enquiries)} label="Enquiries" sub={`${fmtNum(k.enquiries_new)} new · ${fmtNum(k.enquiries_platform)} for the platform`} />
-        <Kpi to="/superadmin/support" icon="lifebuoy" tone="bg-orange-50 text-orange-600 dark:bg-orange-500/10" value={fmtNum(k.tickets_open)} label="Open tickets" sub={`${plural(k.tickets, 'ticket')} in total`} />
-        <Kpi to="/superadmin/institutes" icon="trophy" tone="bg-green-50 text-green-700 dark:bg-green-500/10" value={fmtMoney(k.revenue)} label="Collected by institutes" sub={`Fees ${fmtMoney(r.fees)} · Invoices ${fmtMoney(r.invoices)} · Packages ${fmtMoney(r.packages)}`} />
+        <Kpi to="/superadmin/institutes" icon="building" tone="bg-indigo-50 text-indigo-600" value={fmtNum(k.institutes)} label="Institutes"
+          sub={`${fmtNum(k.institutes_active)} active · ${fmtNum(k.institutes_trial)} on trial · +${fmtNum(k.institutes_new)} this month`} />
+        <Kpi to="/superadmin/students" icon="users" tone="bg-emerald-50 text-emerald-600" value={fmtNum(k.students)} label="Students"
+          sub={`${fmtNum(k.students_active)} active · +${fmtNum(k.students_new)} this month`} />
+        <Kpi to="/superadmin/tests" icon="tests" tone="bg-cyan-50 text-cyan-600" value={fmtNum(k.tests)} label="Tests"
+          sub={`${fmtNum(k.tests_published)} published · ${fmtNum(k.tests - k.tests_published)} drafts`} />
+        <Kpi to="/superadmin/questions" icon="help" tone="bg-violet-50 text-violet-600" value={compact(k.questions)} label="Questions"
+          sub={`+${fmtNum(k.questions_new)} this month · ${fmtNum(k.questions_no_answer)} without answer`} />
+        <Kpi to="/superadmin/tests" icon="userCheck" tone="bg-pink-50 text-pink-600" value={fmtNum(k.attempts)} label="Tests taken"
+          sub={`${fmtNum(k.attempts_30d)} in the last 30 days`} />
+        <Kpi to="/superadmin/enquiry" icon="mail" tone="bg-amber-50 text-amber-600" value={fmtNum(k.enquiries)} label="Enquiries"
+          sub={`${fmtNum(k.enquiries_new)} new · ${fmtNum(k.enquiries_platform)} for the platform`} />
+        <Kpi to="/superadmin/support" icon="lifebuoy" tone="bg-orange-50 text-orange-600" value={fmtNum(k.tickets_open)} label="Open tickets"
+          sub={`${plural(k.tickets, 'ticket')} in total`} />
+        <Kpi to="/superadmin/institutes" icon="rupee" tone="bg-green-50 text-green-600" value={fmtMoney(k.revenue)} label="Collected by institutes"
+          sub={`Fees ${fmtMoney(r.fees)} · Invoices ${fmtMoney(r.invoices)} · Packages ${fmtMoney(r.packages)}`} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="card">
-          <h2 className="card-title mb-3">Needs attention</h2>
+      {/* Attention + activity */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <section className={`${card} lg:col-span-2`}>
+          <SectionHead title="Needs attention" />
           {attention.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400"><Icon name="checkCircle" className="size-5" /> Nothing needs your attention right now.</p>
+            <p className="flex items-center gap-2 px-5 py-6 text-sm text-emerald-700">
+              <Icon name="checkCircle" className="size-5" /> Nothing needs your attention right now.
+            </p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="divide-y divide-slate-100">
               {attention.map((a, i) => (
                 <li key={i}>
-                  <Link to={a.href || '/superadmin/dashboard'} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${LEVEL[a.level] || LEVEL.info}`}>
-                    <Icon name="alert" className="size-4 shrink-0" />
-                    <span className="flex-1"><b>{fmtNum(a.count)}</b> {a.text}</span>
-                    <Icon name="chevronRight" className="size-4" />
+                  <Link to={local(a.href)} className="group flex items-center gap-3 px-5 py-3.5 text-sm text-slate-700 transition hover:bg-slate-50">
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${LEVEL[a.level] || LEVEL.info}`}>
+                      <Icon name={ATTENTION_ICON[a.icon] || 'alert'} className="size-4.5" />
+                    </span>
+                    <span className="flex-1"><b className="text-slate-900">{fmtNum(a.count)}</b> {a.text}</span>
+                    <Icon name="chevronRight" className="size-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
                   </Link>
                 </li>
               ))}
             </ul>
           )}
         </section>
-        <section className="card lg:col-span-2">
-          <h2 className="card-title mb-4">Weekly trends</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+
+        <section className={`${card} lg:col-span-3`}>
+          <SectionHead title="Activity" note={`per week, last ${trends.students.length} weeks`} />
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 p-5 sm:grid-cols-2">
             <Trend title="new students" series={trends.students} />
             <Trend title="tests taken" series={trends.attempts} />
             <Trend title="enquiries" series={trends.enquiries} />
@@ -111,34 +200,45 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <section>
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="card-title">Modules</h2>
-          <span className="text-sm text-slate-500">{usedMods} of {modules.length} used in the last 30 days</span>
-        </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {/* Modules */}
+      <section className={card}>
+        <SectionHead title="Modules" note={`${usedMods} of ${modules.length} used in the last 30 days`}>
+          <Link to="/superadmin/usage" className="flex items-center gap-1 text-sm font-medium text-violet-600 hover:text-violet-700">
+            Usage details <Icon name="arrowRight" className="size-4" />
+          </Link>
+        </SectionHead>
+        <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
           {modules.map((m) => {
             const pct = k.institutes ? Math.round((m.enabled / k.institutes) * 100) : 0
             const on = m.views_30d || m.actions_30d
             return (
-              <div key={m.key || m.label} className="card p-4">
-                <p className="font-semibold">{m.label}</p>
-                <p className="line-clamp-1 text-xs text-slate-500" title={m.description}>{m.description}</p>
-                <p className="mt-3 text-xs text-slate-500">Enabled at <b className="text-slate-800 dark:text-slate-200">{fmtNum(m.enabled)}</b> of {fmtNum(k.institutes)} institutes</p>
-                <div className="mt-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-indigo-500" style={{ width: `${pct}%` }} /></div>
+              <div key={m.key} className="rounded-xl border border-slate-200 p-4 transition hover:border-slate-300 hover:shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">{m.label}</p>
+                    <p className="truncate text-xs text-slate-500" title={m.description}>{m.description}</p>
+                  </div>
+                  <span className={`mt-1 size-2 shrink-0 rounded-full ${on ? 'bg-emerald-500 ring-4 ring-emerald-100' : 'bg-slate-300'}`} title={on ? 'Used in the last 30 days' : 'Idle'} />
+                </div>
+                <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
+                  <span>Enabled at <b className="text-slate-800">{fmtNum(m.enabled)}</b> of {fmtNum(k.institutes)}</span>
+                  <span className="tabular-nums">{pct}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${pct}%` }} />
+                </div>
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
                   {m.content.length ? (
                     m.content.map((c) => (
                       <span key={c.label} className="text-xs text-slate-500">
-                        <b className="text-sm text-slate-800 dark:text-slate-200">{c.label.endsWith('₹') ? fmtMoney(c.value) : compact(c.value)}</b> {c.label.replace(' ₹', '')}
+                        <b className="text-sm text-slate-800">{c.label.endsWith('₹') ? fmtMoney(c.value) : compact(c.value)}</b> {c.label.replace(' ₹', '')}
                       </span>
                     ))
                   ) : (
                     <span className="text-xs text-slate-400">Conversations are kept in Firebase</span>
                   )}
                 </div>
-                <p className={`mt-3 flex items-center gap-1.5 text-xs ${on ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}`}>
-                  <span className={`size-1.5 rounded-full ${on ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                <p className={`mt-3 border-t border-slate-100 pt-3 text-xs ${on ? 'text-emerald-700' : 'text-slate-400'}`}>
                   {on
                     ? `${plural(m.views_30d, 'page view')} · ${plural(m.actions_30d, 'change')} · ${plural(m.institutes_30d, 'institute')}`
                     : m.last_used_at
@@ -151,67 +251,97 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="card overflow-hidden p-0">
-        <div className="flex items-baseline justify-between px-5 py-4">
-          <h2 className="card-title">Institutes</h2>
-          <span className="text-sm text-slate-500">{institutes.filter((i) => i.students).length} of {institutes.length} have students</span>
-        </div>
+      {/* Institutes */}
+      <section className={`${card} overflow-hidden`}>
+        <SectionHead title="Institutes" note={`${institutes.filter((i) => i.students).length} of ${institutes.length} have students`}>
+          <Link to="/superadmin/institutes" className="flex items-center gap-1 text-sm font-medium text-violet-600 hover:text-violet-700">
+            Manage <Icon name="arrowRight" className="size-4" />
+          </Link>
+        </SectionHead>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead>
+            <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <tr>
-                {['Institute', 'Status', 'Modules', 'Students', 'Tests', 'Questions', 'Attempts', 'Last active', ''].map((h) => <th key={h} className="th">{h}</th>)}
+                {['Institute', 'Status', 'Modules', 'Students', 'Tests', 'Questions', 'Attempts', 'Last active'].map((h) => (
+                  <th key={h} className="px-5 py-3 whitespace-nowrap">{h}</th>
+                ))}
               </tr>
             </thead>
-            <tbody>
-              {institutes.map((r) => (
-                <tr key={r._id}>
-                  <td className="td"><p className="font-medium text-slate-900 dark:text-white">{r.name}</p><p className="text-xs text-slate-400">{r.site_url || 'No site yet'}</p></td>
-                  <td className="td">{!r.active ? <Badge>Inactive</Badge> : r.trial_days_left !== null ? <Badge tone="warn">Trial · {r.trial_days_left} d</Badge> : <Badge tone="ok">Active</Badge>}</td>
-                  <td className="td tabular-nums">{fmtNum(r.modules)}</td>
-                  {['students', 'tests', 'questions', 'attempts'].map((f) => <td key={f} className={`td tabular-nums ${r[f] ? '' : 'text-slate-300 dark:text-slate-600'}`}>{fmtNum(r[f])}</td>)}
-                  <td className="td text-slate-500">{r.last_active_at ? ago(r.last_active_at) : 'No activity yet'}</td>
-                  <td className="td">
-                    <span className="flex gap-3">
-                      <Link className="link" to={`/superadmin/students?institute_id=${r._id}`}>Students</Link>
-                      <Link className="link" to={`/superadmin/tests?institute_id=${r._id}`}>Tests</Link>
-                      <Link className="link" to={`/superadmin/questions?institute_id=${r._id}`}>Questions</Link>
-                    </span>
+            <tbody className="divide-y divide-slate-100">
+              {institutes.map((row) => (
+                <tr key={row._id} className="hover:bg-slate-50/70">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-sm font-semibold text-indigo-600">
+                        {(row.name || '?')[0].toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-900">{row.name}</p>
+                        <p className="truncate text-xs text-slate-400">{row.site_url || 'No site yet'}</p>
+                      </div>
+                    </div>
                   </td>
+                  <td className="px-5 py-3"><Status row={row} /></td>
+                  <td className="px-5 py-3 tabular-nums">{fmtNum(row.modules)}</td>
+                  {['students', 'tests', 'questions', 'attempts'].map((f) => (
+                    <td key={f} className={`px-5 py-3 tabular-nums ${row[f] ? 'text-slate-900' : 'text-slate-300'}`}>{fmtNum(row[f])}</td>
+                  ))}
+                  <td className="px-5 py-3 whitespace-nowrap text-slate-500">{row.last_active_at ? ago(row.last_active_at) : 'No activity yet'}</td>
                 </tr>
               ))}
-              {!institutes.length && <tr><td colSpan={9} className="td text-center text-slate-500">No institutes yet.</td></tr>}
+              {!institutes.length && (
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-slate-500">No institutes yet.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
+      {/* Recent activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {[
-          ['Newest students', recent.students, 'No students yet.', (s) => [<><b className="block truncate">{s.name}</b><span className="text-xs text-slate-500">{s.institute || 'No institute'}</span></>, ago(s.at)]],
-          ['Latest tests taken', recent.attempts, 'No tests taken yet.', (a) => [<><b className="block truncate">{a.student}</b><span className="text-xs text-slate-500">{a.test}</span></>, <><b>{fmtNum(a.score)} / {fmtNum(a.max_score)}</b><br />{ago(a.at)}</>]],
-          ['Open tickets', recent.tickets, 'No open tickets.', (t) => [<Link to={`/superadmin/support/${t._id}`} className="hover:underline"><b className="block truncate">{t.subject || '(no subject)'}</b><span className="text-xs text-slate-500">{t.institute}{t.priority ? ` · ${t.priority} priority` : ''}</span></Link>, <>{(t.status || '').replace('_', ' ')}<br />{ago(t.at)}</>]],
-        ].map(([title, rows, empty, fn]) => (
-          <section key={title} className="card">
-            <h2 className="card-title mb-2">{title}</h2>
-            {rows.length ? (
-              <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
-                {rows.map((row, i) => {
-                  const [left, right] = fn(row)
-                  return (
-                    <li key={i} className="flex items-start justify-between gap-3 py-2.5">
-                      <span className="min-w-0">{left}</span>
-                      <span className="shrink-0 text-right text-xs text-slate-500">{right}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <p className="text-sm text-slate-500">{empty}</p>
-            )}
-          </section>
-        ))}
+        <RecentList title="Newest students" empty="No students yet." rows={recent.students}
+          render={(s) => [s.name, s.institute || 'No institute', ago(s.at)]} />
+        <RecentList title="Latest tests taken" empty="No tests taken yet." rows={recent.attempts}
+          render={(a) => [a.student, a.test, <><b className="text-slate-700">{fmtNum(a.score)} / {fmtNum(a.max_score)}</b><br />{ago(a.at)}</>]} />
+        <RecentList title="Open tickets" empty="No open tickets." rows={recent.tickets}
+          link={(t) => `/superadmin/support/${t._id}`}
+          render={(t) => [t.subject || '(no subject)', `${t.institute || ''}${t.priority ? ` · ${t.priority} priority` : ''}`, <><span className="capitalize">{(t.status || '').replace('_', ' ')}</span><br />{ago(t.at)}</>]} />
       </div>
     </div>
+  )
+}
+
+function RecentList({ title, rows, empty, render, link }) {
+  return (
+    <section className={card}>
+      <SectionHead title={title} />
+      {rows.length ? (
+        <ul className="divide-y divide-slate-100">
+          {rows.map((row, i) => {
+            const [main, sub, side] = render(row)
+            const body = (
+              <>
+                <span className="min-w-0">
+                  <b className="block truncate text-sm font-medium text-slate-900">{main}</b>
+                  <span className="block truncate text-xs text-slate-500">{sub}</span>
+                </span>
+                <span className="shrink-0 text-right text-xs text-slate-400">{side}</span>
+              </>
+            )
+            return (
+              <li key={i}>
+                {link ? (
+                  <Link to={link(row)} className="flex items-start justify-between gap-3 px-5 py-3 hover:bg-slate-50">{body}</Link>
+                ) : (
+                  <div className="flex items-start justify-between gap-3 px-5 py-3">{body}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="px-5 py-6 text-sm text-slate-500">{empty}</p>
+      )}
+    </section>
   )
 }

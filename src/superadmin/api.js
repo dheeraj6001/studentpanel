@@ -1,11 +1,14 @@
 // Superadmin panel endpoints: app/controllers/superadmin/*.py under /api/superadmin.
-import { request } from '../api/client'
+import { API_URL, request } from '../api/client'
 
 const SA = '/api/superadmin'
 const get = (path, query) => request(SA + path, { query })
 const send = (method, path, body) => request(SA + path, { method, body })
 
-export const dashboard = () => get('/dashboard/overview')
+const enc = encodeURIComponent
+
+export const dashboard = () => get('/dashboard/overview').then((r) => r.result)
+export const dashboardCounts = () => get('/dashboard/counts').then((r) => r.counts)
 
 export const institutes = {
   list: (q) => get('/institutes/', q),
@@ -76,4 +79,24 @@ export const profile = {
   get: () => get('/profile'),
   update: (body) => send('PUT', '/profile', body),
   password: (current_password, new_password) => send('POST', '/profile/password', { current_password, new_password }),
+}
+
+// liveChatController. The streams are Server-Sent Events: EventSource can't
+// send a Bearer header, so they authenticate with the access_token cookie.
+export const livechat = {
+  inboxUrl: () => `${API_URL}${SA}/livechat/stream`,
+  threadUrl: (instituteId, thread) => `${API_URL}${SA}/livechat/${enc(instituteId)}/${enc(thread)}/stream`,
+  send: (instituteId, thread, text) => send('POST', `/livechat/${enc(instituteId)}/${enc(thread)}/messages`, { text }),
+  markRead: (instituteId, thread) => send('POST', `/livechat/${enc(instituteId)}/${enc(thread)}/read`),
+}
+
+// apiDocsController
+export const apiDocs = () => get('/api-docs').then((r) => r.results)
+
+// dbSchemaController: collections, fields, relationships, indexes, cleaned examples
+export const dbSchema = ({ sample = 200, fresh = false } = {}) => get('/db-schema', { sample, fresh: fresh || undefined }).then((r) => r.results)
+// The same as Markdown (apibackend/docs/DATABASE.md), or one collection's part of it.
+export const dbSchemaMarkdown = async ({ sample = 200, collection } = {}) => {
+  const res = await request(`${SA}/db-schema/markdown`, { query: { sample, collection }, raw: true })
+  return res.text()
 }
